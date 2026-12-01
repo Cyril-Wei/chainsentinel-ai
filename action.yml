@@ -1,0 +1,51 @@
+name: "ChainSentinel AI Supply-Chain Guard"
+description: "Multi-agent GitHub Actions & MCP supply-chain security audit with SARIF 2.1.0 output and auto-patch generation"
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  repository:
+    description: "Target GitHub repository (defaults to current repository)"
+    required: false
+    default: ${{ github.repository }}
+  github-token:
+    description: "GitHub token for API access"
+    required: false
+    default: ${{ github.token }}
+  fail-on-critical:
+    description: "Fail workflow when CRITICAL supply-chain vulnerabilities are confirmed"
+    required: false
+    default: "true"
+  sarif-file:
+    description: "Path to write SARIF 2.1.0 report"
+    required: false
+    default: "chainsentinel.sarif.json"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+
+    - name: Install ChainSentinel AI dependencies
+      shell: bash
+      run: pip install -r "${{ github.action_path }}/requirements.txt"
+
+    - name: Run 4-Agent Supply-Chain Audit
+      shell: bash
+      env:
+        TARGET_REPO: ${{ inputs.repository }}
+        GH_TOKEN_INPUT: ${{ inputs.github-token }}
+        SARIF_OUT: ${{ inputs.sarif-file }}
+        FAIL_CRIT: ${{ inputs.fail-on-critical }}
+      run: |
+        FLAGS=""
+        if [ "$FAIL_CRIT" = "true" ]; then FLAGS="--fail-on-critical"; fi
+        python3 "${{ github.action_path }}/chainsentinel_cli.py" "$TARGET_REPO" \
+          --github-token "$GH_TOKEN_INPUT" \
+          --sarif-out "$SARIF_OUT" \
+          --patch-out "chainsentinel-fix.patch" \
+          $FLAGS
