@@ -59,6 +59,32 @@ jobs:
         rep = [e for e in events if e["event"] == "complete"][0]["report"]
         self.assertGreaterEqual(rep["summary"]["critical_count"], 2)
         self.assertTrue(rep["combined_patch_diff"].strip())
+        self.assertIn("gh pr create", rep["gh_cli_script"])
+
+    def test_sha_pinning_patch_rewrites_mutable_tag(self):
+        from app.patch_generator import generate_patches
+        from app.rules_engine import run_static_taint_engine
+
+        sf = ScannedFile(
+            path=".github/workflows/release.yml",
+            kind="workflow",
+            lines=12,
+            content="""name: Release
+on: [push]
+permissions:
+  contents: write
+jobs:
+  pub:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: astral-sh/setup-uv@v7
+""",
+        )
+        findings = run_static_taint_engine([sf])
+        fake_sha = "a" * 40
+        _, diff, patched_files = generate_patches([sf], findings, resolved_shas={"astral-sh/setup-uv@v7": fake_sha})
+        self.assertIn(f"astral-sh/setup-uv@{fake_sha} # v7", diff)
+        self.assertIn(sf.path, patched_files)
 
 
 if __name__ == "__main__":

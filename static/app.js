@@ -6,8 +6,13 @@ const I18N = {
     heroSub: "Inspect any public GitHub repository or paste a workflow/MCP config. Four coordinated agents map attack chains, eliminate false positives, and synthesize git-apply patches in seconds.",
     tabRepo: "GitHub Repo",
     tabCustom: "Paste YAML / MCP",
+    tabBatch: "Batch / Org Sweep",
+    tabLeaderboard: "AI Leaderboard (1.14M★)",
     scanBtn: "Launch 4-Agent Audit",
     scanCustomBtn: "Audit Pasted Config",
+    batchBtn: "Run Parallel Sweep",
+    batchHint: "Enter comma-separated repositories or org:<github-org> to run a concurrent supply-chain risk sweep.",
+    lbTitle: "Flagship Open-Source AI Supply-Chain Security Index",
     presetsLabel: "Quick Targets:",
     advToggle: "Optional: GitHub Token (higher rate limit) & Live LLM Critic Verification (Gemini / OpenAI)",
     pipelineTitle: "LIVE MULTI-AGENT ORCHESTRATION PIPELINE",
@@ -21,19 +26,25 @@ const I18N = {
     findingsList: "Findings Feed",
     tabDetail: "Attack Chain & Analysis",
     tabPatch: "Auto-Patch Diff",
+    tabPr: "Auto-PR & SHA Pins",
     tabFiles: "Scanned Assets",
   },
   zh: {
     tagline: "多智能体 GitHub Actions 与 MCP 供应链实时安全审计与自动修复平台",
     proBtn: "商业版 / 一键部署",
     heroTitle: "多智能体开源供应链实时审计与自动化补丁工作台",
-    heroSub: "输入任意公开 GitHub 仓库或粘贴工作流/MCP 配置，4 个协同智能体实时追踪攻击链、剔除误报，并在数秒内生成可直接 git apply 的安全修复补丁与 SARIF 报告。",
+    heroSub: "输入任意公开 GitHub 仓库或粘贴工作流/MCP 配置，4 个协同智能体实时追踪攻击链、自动解析 40 位 Commit SHA 并在数秒内生成一键修复 PR 与 SARIF 报告。",
     tabRepo: "GitHub 仓库直扫",
     tabCustom: "粘贴 YAML / MCP",
+    tabBatch: "批量 / 组织巡检",
+    tabLeaderboard: "AI 生态安全榜 (114万★)",
     scanBtn: "启动四智能体审计",
     scanCustomBtn: "立即审计当前配置",
+    batchBtn: "启动并行批量巡检",
+    batchHint: "输入逗号分隔的多个仓库（如 owner/repo1, owner/repo2）或 org:<组织名>，并发扫描生成组织级风险矩阵。",
+    lbTitle: "主流开源 AI 仓库供应链安全实时基准榜",
     presetsLabel: "一键实测标的：",
-    advToggle: "可选高级配置：GitHub Token（提升限额）与 Gemini / OpenAI 深度语义复核",
+    advToggle: "可选高级配置：GitHub Token（提升限额/自动提 PR）与 Gemini / OpenAI 深度语义复核",
     pipelineTitle: "实时多智能体协同执行流水线（SSE STREAM）",
     kpiScore: "综合安全评分",
     kpiConfirmed: "确认风险项",
@@ -45,6 +56,7 @@ const I18N = {
     findingsList: "风险发现列表",
     tabDetail: "攻击链图谱与深度分析",
     tabPatch: "一键修复补丁 (Diff)",
+    tabPr: "自动修复 PR 与 SHA 固定",
     tabFiles: "已扫描资产源码",
   },
 };
@@ -216,6 +228,7 @@ function renderReport(report) {
   document.querySelectorAll("#sevFilters .f-pill").forEach((b) => b.classList.toggle("active", b.dataset.filter === "ALL"));
   renderFindingsList();
   renderCombinedPatch(report.combined_patch_diff);
+  renderPrPanel(report);
   renderScannedFiles(report.files);
 
   if (report.findings.length > 0) {
@@ -393,6 +406,144 @@ function renderCombinedPatch(diffText) {
     .join("");
 }
 
+function renderPrPanel(report) {
+  const shaBox = document.getElementById("shaPinsBox");
+  const shas = report.resolved_action_shas || {};
+  const entries = Object.entries(shas);
+  if (entries.length) {
+    shaBox.innerHTML = `
+      <h4>Verified Live 40-Char Action Commit SHAs (${entries.length} Pinned)</h4>
+      <div class="sha-pin-list">
+        ${entries
+          .map(
+            ([orig, sha]) => `
+          <div class="sha-pin-row mono">
+            <span style="color:#fca5a5;">${esc(orig)}</span>
+            <span style="color:#22d3ee;">→</span>
+            <span style="color:#34d399;font-weight:700;">${esc(orig.split("@")[0])}@${esc(sha)}</span>
+          </div>`
+          )
+          .join("")}
+      </div>
+    `;
+  } else {
+    shaBox.innerHTML = `<div class="small muted">No live third-party Action tags needed SHA resolution in this scan (scan a live GitHub repo like <code>modelcontextprotocol/servers</code> to see automatic 40-char commit SHA pinning).</div>`;
+  }
+  document.getElementById("prTargetRepo").value = report.repo.full_name || "";
+  document.getElementById("prTitleInput").value = report.pr_title || "security(ci): harden workflows via ChainSentinel AI";
+  document.getElementById("ghCliPreview").textContent = report.gh_cli_script || "# No patchable changes required.";
+  document.getElementById("prStatusMsg").textContent = "";
+}
+
+async function loadLeaderboard() {
+  try {
+    const res = await fetch("/api/leaderboard");
+    const data = await res.json();
+    document.getElementById("lbStats").textContent =
+      `${data.total_repos} flagship repos · ${Number(data.total_stars).toLocaleString()} ★ · ${data.total_workflows} live workflows · Avg Score ${data.avg_score}/100`;
+    const tbody = document.getElementById("leaderboardBody");
+    tbody.innerHTML = data.entries
+      .map(
+        (r) => `
+      <tr>
+        <td class="mono"><a href="https://github.com/${esc(r.repo)}" target="_blank" rel="noopener" style="color:var(--cyan);text-decoration:none;">${esc(r.repo)}</a></td>
+        <td class="mono">★ ${Number(r.stars).toLocaleString()}</td>
+        <td class="mono">${r.workflows}</td>
+        <td><span class="grade-pill grade-${esc(r.grade)}">${r.score} (${esc(r.grade)})</span></td>
+        <td class="mono"><span style="color:#fca5a5;">${r.critical}</span> / <span style="color:#fdba74;">${r.high}</span> / <span style="color:#fde047;">${r.medium}</span> / <span style="color:#7dd3fc;">${r.low}</span></td>
+        <td class="small muted" style="max-width:340px;">${esc(r.highlight)}</td>
+        <td><button class="btn-outline small-btn lb-scan-btn" data-repo="${esc(r.repo)}">⚡ Re-Scan</button></td>
+      </tr>`
+      )
+      .join("");
+
+    tbody.querySelectorAll(".lb-scan-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        switchMainMode("repo");
+        document.getElementById("repoInput").value = btn.dataset.repo;
+        triggerRepoScan();
+      });
+    });
+  } catch (e) {
+    document.getElementById("lbStats").textContent = "Failed loading leaderboard: " + e.message;
+  }
+}
+
+async function runBatchSweep() {
+  const raw = document.getElementById("batchInput").value.trim();
+  if (!raw) return showError("Enter at least one repository or org:<name>.");
+  const targets = raw.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean);
+  const btn = document.getElementById("runBatchBtn");
+  const wrap = document.getElementById("batchResultsWrap");
+  btn.disabled = true;
+  wrap.classList.remove("hidden");
+  wrap.innerHTML = `<div class="small mono muted" style="padding:12px;">🛰️ Running concurrent 4-agent sweep across ${targets.length} target(s)...</div>`;
+  document.getElementById("errorBanner").classList.add("hidden");
+
+  try {
+    const res = await fetch("/api/batch/scan", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        targets,
+        github_token: document.getElementById("ghTokenInput").value.trim() || null,
+        resolve_shas: false,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Batch scan failed");
+
+    wrap.innerHTML = `
+      <div class="small mono" style="margin-bottom:8px;color:var(--emerald);">
+        ✓ Swept ${data.succeeded}/${data.scanned_count} repos · Avg Score: ${data.avg_score}/100 · Critical: ${data.total_critical} · High: ${data.total_high}
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Repository</th><th>Workflows</th><th>Posture</th><th>C / H / M / L</th><th>Patches</th><th>Est. VRP</th><th>Action</th></tr></thead>
+          <tbody>
+            ${data.results
+              .map((r) =>
+                r.status === "ok"
+                  ? `<tr>
+                      <td class="mono">${esc(r.repo)}</td>
+                      <td class="mono">${r.workflows}</td>
+                      <td><span class="grade-pill grade-${esc(r.grade)}">${r.score} (${esc(r.grade)})</span></td>
+                      <td class="mono">${r.critical} / ${r.high} / ${r.medium} / ${r.low}</td>
+                      <td class="mono">${r.patches}</td>
+                      <td class="mono amber">${esc(r.vrp)}</td>
+                      <td><button class="btn-outline small-btn batch-inspect-btn" data-repo="${esc(r.repo)}">Inspect →</button></td>
+                    </tr>`
+                  : `<tr><td class="mono">${esc(r.repo)}</td><td colspan="6" style="color:#fca5a5;">${esc(r.error)}</td></tr>`
+              )
+              .join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+    wrap.querySelectorAll(".batch-inspect-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        switchMainMode("repo");
+        document.getElementById("repoInput").value = b.dataset.repo;
+        triggerRepoScan();
+      });
+    });
+    loadLeaderboard();
+  } catch (e) {
+    wrap.innerHTML = "";
+    showError(e.message || String(e));
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function switchMainMode(mode) {
+  document.querySelectorAll(".mode-tab").forEach((t) => t.classList.toggle("active", t.dataset.mode === mode));
+  ["repo", "custom", "batch", "leaderboard"].forEach((m) => {
+    document.getElementById(`${m}ModePanel`).classList.toggle("hidden", m !== mode);
+  });
+  if (mode === "leaderboard") loadLeaderboard();
+}
+
 function renderScannedFiles(files) {
   const el = document.getElementById("scannedFilesList");
   el.innerHTML = files
@@ -436,13 +587,7 @@ async function init() {
 
   // Mode switching
   document.querySelectorAll(".mode-tab").forEach((tab) => {
-    tab.addEventListener("click", () => {
-      document.querySelectorAll(".mode-tab").forEach((t) => t.classList.remove("active"));
-      tab.classList.add("active");
-      const mode = tab.dataset.mode;
-      document.getElementById("repoModePanel").classList.toggle("hidden", mode !== "repo");
-      document.getElementById("customModePanel").classList.toggle("hidden", mode !== "custom");
-    });
+    tab.addEventListener("click", () => switchMainMode(tab.dataset.mode));
   });
 
   // Inspector tabs
@@ -451,10 +596,63 @@ async function init() {
       document.querySelectorAll(".i-tab").forEach((t) => t.classList.remove("active"));
       tab.classList.add("active");
       const target = tab.dataset.itab;
-      ["detail", "patch", "files"].forEach((k) => {
+      ["detail", "patch", "pr", "files"].forEach((k) => {
         document.getElementById(`itab-${k}`).classList.toggle("hidden", k !== target);
       });
     });
+  });
+
+  // Batch & Leaderboard buttons
+  document.getElementById("runBatchBtn").addEventListener("click", runBatchSweep);
+  document.getElementById("refreshLbBtn").addEventListener("click", loadLeaderboard);
+
+  // Auto-PR actions
+  document.getElementById("openPrBtn").addEventListener("click", async () => {
+    if (!currentReport) return;
+    const token = document.getElementById("ghTokenInput").value.trim();
+    const statusEl = document.getElementById("prStatusMsg");
+    if (!token) {
+      statusEl.style.color = "#fbbf24";
+      statusEl.textContent = "⚠ Expand 'Optional: GitHub Token' above and enter a GitHub PAT with repo + workflow scopes, or use the Zero-Token CLI script below.";
+      return;
+    }
+    statusEl.style.color = "#22d3ee";
+    statusEl.textContent = "🚀 Creating hardening branch, committing patched files & opening PR...";
+    try {
+      const res = await fetch("/api/pr/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          audit_id: currentReport.audit_id,
+          github_token: token,
+          target_repo: document.getElementById("prTargetRepo").value.trim() || null,
+          pr_title: document.getElementById("prTitleInput").value.trim() || null,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "PR creation failed");
+      statusEl.style.color = "#34d399";
+      statusEl.innerHTML = `✓ PR #${esc(data.pr_number)} opened on branch <code>${esc(data.branch)}</code>: <a href="${esc(data.pr_url)}" target="_blank" style="color:#22d3ee;">${esc(data.pr_url)}</a>`;
+    } catch (e) {
+      statusEl.style.color = "#fca5a5";
+      statusEl.textContent = "✕ " + (e.message || String(e));
+    }
+  });
+
+  document.getElementById("copyPrBodyBtn").addEventListener("click", async () => {
+    if (!currentReport?.pr_body) return;
+    await navigator.clipboard.writeText(currentReport.pr_body);
+    const btn = document.getElementById("copyPrBodyBtn");
+    btn.textContent = "✓ Copied PR Markdown!";
+    setTimeout(() => (btn.textContent = "📋 Copy PR Markdown"), 1800);
+  });
+
+  document.getElementById("copyGhCliBtn").addEventListener("click", async () => {
+    if (!currentReport?.gh_cli_script) return;
+    await navigator.clipboard.writeText(currentReport.gh_cli_script);
+    const btn = document.getElementById("copyGhCliBtn");
+    btn.textContent = "✓ Copied CLI Script!";
+    setTimeout(() => (btn.textContent = "⌨️ Copy git/gh CLI Script"), 1800);
   });
 
   // Severity filter pills

@@ -81,6 +81,7 @@ class AuditSummary(BaseModel):
     medium_count: int
     low_count: int
     patches_generated: int
+    shas_resolved: int = 0
     estimated_vrp_exposure_usd: str
     llm_enhanced: bool = False
 
@@ -94,6 +95,11 @@ class AuditReport(BaseModel):
     files: List[ScannedFile]
     findings: List[Finding]
     combined_patch_diff: str = ""
+    patched_files: Dict[str, str] = Field(default_factory=dict)
+    resolved_action_shas: Dict[str, str] = Field(default_factory=dict)
+    pr_title: str = ""
+    pr_body: str = ""
+    gh_cli_script: str = ""
     markdown_report: str = ""
     sarif_report: Dict[str, Any] = Field(default_factory=dict)
 
@@ -103,6 +109,7 @@ class ScanRequest(BaseModel):
     github_token: Optional[str] = None
     llm_api_key: Optional[str] = None
     llm_provider: Literal["none", "gemini", "openai"] = "none"
+    resolve_shas: bool = True
 
 
 class CustomYamlRequest(BaseModel):
@@ -111,3 +118,17 @@ class CustomYamlRequest(BaseModel):
     repo_name: str = "local/custom-audit"
     llm_api_key: Optional[str] = None
     llm_provider: Literal["none", "gemini", "openai"] = "none"
+
+
+class CreatePRRequest(BaseModel):
+    audit_id: str
+    github_token: str
+    target_repo: Optional[str] = None
+    base_branch: Optional[str] = None
+    pr_title: Optional[str] = None
+
+
+class BatchScanRequest(BaseModel):
+    targets: List[str] = Field(..., description="List of GitHub repo slugs (max 8) or a single org:<orgname>")
+    github_token: Optional[str] = None
+    resolve_shas: bool = False

@@ -16,7 +16,8 @@ from .models import (
     RepoMetadata,
     ScannedFile,
 )
-from .patch_generator import build_markdown_report, build_sarif_report, generate_patches
+from .patch_generator import build_markdown_report, build_pr_package, build_sarif_report, generate_patches
+from .pr_creator import batch_resolve_action_shas
 from .rules_engine import run_static_taint_engine
 
 
@@ -171,7 +172,12 @@ def _run_critic_agent(
 
 
 def _compute_summary(
-    files: List[ScannedFile], findings: List[Finding], suppressed: int, patches_count: int, llm_ok: bool
+    files: List[ScannedFile],
+    findings: List[Finding],
+    suppressed: int,
+    patches_count: int,
+    llm_ok: bool,
+    shas_resolved: int = 0,
 ) -> AuditSummary:
     active = [f for f in findings if f.verification != "SUPPRESSED"]
     crit = sum(1 for f in active if f.severity == "CRITICAL")
@@ -224,6 +230,7 @@ def _compute_summary(
         medium_count=med,
         low_count=low,
         patches_generated=patches_count,
+        shas_resolved=shas_resolved,
         estimated_vrp_exposure_usd=vrp,
         llm_enhanced=llm_ok,
     )
@@ -236,6 +243,7 @@ async def stream_audit_pipeline(
     custom_repo_name: str = "local/custom-audit",
     llm_provider: str = "none",
     llm_api_key: Optional[str] = None,
+    resolve_shas: bool = True,
 ) -> AsyncGenerator[Dict, None]:
     """Runs the 4-Agent orchestration pipeline and yields structured real-time progress events."""
     audit_id = f"cs-{uuid.uuid4().hex[:10]}"
@@ -309,21 +317,40 @@ async def stream_audit_pipeline(
     yield {"event": "agent_complete", "step": step3.model_dump()}
 
     # ── AGENT 4: PatchForgeAgent ──
-    yield {"event": "agent_start", "agent": "PatchForgeAgent", "role": "Unified Diff Auto-Remediator & SARIF Compiler", "message": "Synthesizing git-apply hardening patches, SARIF 2.1.0 & executive report..."}
+    yield {"event": "agent_start", "agent": "PatchForgeAgent", "role": "SHA Pinning, Unified Diff & SARIF Compiler", "message": "Resolving immutable 40-char Action SHAs, synthesizing git-apply patches & PR package..."}
     t3 = time.perf_counter()
-    patched_findings, combined_diff = await asyncio.to_thread(generate_patches, files, verified_findings)
+
+    # Extract unpinned third-party Action refs for live SHA pinning
+    resolved_shas: Dict[str, str] = {}
+    if resolve_shas and repo_meta.source == "github_live":
+        unpinned_refs: List[str] = []
+        for f in verified_findings:
+            if f.rule_id == "CS-007" and f.verification != "SUPPRESSED":
+                m = re.search(r"`([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*@[^`\s]+)`", f.title)
+                if m:
+                    unpinned_refs.append(m.group(1))
+        if unpinned_refs:
+            resolved_shas = await asyncio.to_thread(batch_resolve_action_shas, unpinned_refs, github_token, 6)
+
+    patched_findings, combined_diff, patched_files = await asyncio.to_thread(
+        generate_patches, files, verified_findings, resolved_shas
+    )
     patches_count = sum(1 for f in patched_findings if f.patch_diff and f.verification != "SUPPRESSED")
-    summary = _compute_summary(files, patched_findings, suppressed, patches_count, llm_ok)
+    summary = _compute_summary(files, patched_findings, suppressed, patches_count, llm_ok, len(resolved_shas))
     sarif = build_sarif_report(repo_meta.full_name, patched_findings)
+    pr_title, pr_body, gh_cli_script = build_pr_package(
+        repo_meta.full_name, audit_id, patched_findings, patched_files, resolved_shas
+    )
 
     d4 = int((time.perf_counter() - t3) * 1000)
+    sha_note = f" + pinned {len(resolved_shas)} live Action commit SHA(s)" if resolved_shas else ""
     step4 = AgentStepLog(
         agent="PatchForgeAgent",
         role="Auto-Patch & SARIF Compiler",
         status="completed",
         duration_ms=d4,
-        summary=f"Synthesized {patches_count} patchable finding fixes, SARIF 2.1.0 payload & VRP-grade Markdown report.",
-        metrics={"patches_count": patches_count, "score": summary.security_score, "grade": summary.risk_grade},
+        summary=f"Synthesized {patches_count} patchable fixes ({len(patched_files)} files){sha_note}, SARIF 2.1 & PR package.",
+        metrics={"patches_count": patches_count, "patched_files": len(patched_files), "shas_resolved": len(resolved_shas), "score": summary.security_score, "grade": summary.risk_grade},
     )
     trace.append(step4)
     yield {"event": "agent_complete", "step": step4.model_dump()}
@@ -337,6 +364,11 @@ async def stream_audit_pipeline(
         files=files,
         findings=patched_findings,
         combined_patch_diff=combined_diff,
+        patched_files=patched_files,
+        resolved_action_shas=resolved_shas,
+        pr_title=pr_title,
+        pr_body=pr_body,
+        gh_cli_script=gh_cli_script,
         sarif_report=sarif,
     )
     report.markdown_report = build_markdown_report(report)

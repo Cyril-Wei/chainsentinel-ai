@@ -53,6 +53,8 @@
         <div class="mode-tabs">
           <button class="mode-tab active" data-mode="repo" data-i18n="tabRepo">GitHub Repo</button>
           <button class="mode-tab" data-mode="custom" data-i18n="tabCustom">Paste YAML / MCP</button>
+          <button class="mode-tab" data-mode="batch" data-i18n="tabBatch">Batch / Org Sweep</button>
+          <button class="mode-tab" data-mode="leaderboard" data-i18n="tabLeaderboard">AI Leaderboard (1.14M★)</button>
         </div>
       </div>
 
@@ -85,6 +87,46 @@
           </button>
         </div>
         <textarea id="customContent" rows="8" spellcheck="false" placeholder="Paste GitHub Actions YAML or .mcp.json here..."></textarea>
+      </div>
+
+      <!-- Mode 3: Batch / Org Sweep -->
+      <div id="batchModePanel" class="input-panel hidden">
+        <div class="custom-top">
+          <input id="batchInput" type="text" value="sample:pwn-request-ai, sample:hardened-reference, google/adk-python" placeholder="Comma-separated owner/repo list, OR org:modelcontextprotocol (up to 6 repos)" />
+          <button id="runBatchBtn" class="btn-primary">
+            <span class="btn-icon">🛰️</span>
+            <span data-i18n="batchBtn">Run Parallel Sweep</span>
+          </button>
+        </div>
+        <div class="small muted" style="margin-bottom:10px;" data-i18n="batchHint">Enter comma-separated repositories or <code>org:&lt;github-org&gt;</code> to run a concurrent supply-chain risk sweep.</div>
+        <div id="batchResultsWrap" class="hidden"></div>
+      </div>
+
+      <!-- Mode 4: Live AI Ecosystem Security Leaderboard -->
+      <div id="leaderboardModePanel" class="input-panel hidden">
+        <div class="lb-head">
+          <div>
+            <div class="lb-title" data-i18n="lbTitle">Flagship Open-Source AI Supply-Chain Security Index</div>
+            <div id="lbStats" class="small muted mono">Loading live benchmark data...</div>
+          </div>
+          <button id="refreshLbBtn" class="btn-outline small-btn">↻ Refresh</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Repository</th>
+                <th>Stars</th>
+                <th>Workflows</th>
+                <th>Posture</th>
+                <th>C / H / M / L</th>
+                <th>Key Finding</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboardBody"></tbody>
+          </table>
+        </div>
       </div>
 
       <!-- Optional Auth & LLM Enhancement Drawer -->
@@ -256,6 +298,7 @@
           <div class="inspector-tabs">
             <button class="i-tab active" data-itab="detail" data-i18n="tabDetail">Attack Chain &amp; Analysis</button>
             <button class="i-tab" data-itab="patch" data-i18n="tabPatch">Auto-Patch Diff</button>
+            <button class="i-tab" data-itab="pr" data-i18n="tabPr">Auto-PR &amp; SHA Pins</button>
             <button class="i-tab" data-itab="files" data-i18n="tabFiles">Scanned Assets</button>
           </div>
 
@@ -269,6 +312,36 @@
               <button id="copyPatchBtn" class="btn-outline small-btn">📋 Copy Diff</button>
             </div>
             <div id="patchDiffViewer" class="diff-viewer mono"></div>
+          </div>
+
+          <div id="itab-pr" class="i-panel hidden">
+            <div id="shaPinsBox" class="detail-section"></div>
+            <div class="pr-card">
+              <div class="box-label">One-Click Automated Hardening Pull Request</div>
+              <p class="small muted" style="margin-bottom:12px;">
+                Creates branch <code>chainsentinel/supply-chain-hardening-*</code>, commits hardened workflow files via GitHub API, and opens a ready-to-merge PR. Requires a PAT with <code>repo</code> + <code>workflow</code> scopes.
+              </p>
+              <div class="pr-form-grid">
+                <div class="field">
+                  <label>Target Repo (owner/repo or your fork)</label>
+                  <input id="prTargetRepo" type="text" placeholder="your-org/your-repo" />
+                </div>
+                <div class="field">
+                  <label>PR Title</label>
+                  <input id="prTitleInput" type="text" placeholder="security(ci): harden workflows" />
+                </div>
+              </div>
+              <div class="pr-actions-row">
+                <button id="openPrBtn" class="btn-primary small-btn">🚀 Open Live GitHub PR</button>
+                <button id="copyPrBodyBtn" class="btn-outline small-btn">📋 Copy PR Markdown</button>
+                <button id="copyGhCliBtn" class="btn-outline small-btn">⌨️ Copy git/gh CLI Script</button>
+              </div>
+              <div id="prStatusMsg" class="small mono" style="margin-top:10px;"></div>
+            </div>
+            <div class="detail-section" style="margin-top:14px;">
+              <h4>Zero-Token Local CLI Workflow (git apply + gh pr create)</h4>
+              <pre id="ghCliPreview" class="code-block mono"></pre>
+            </div>
           </div>
 
           <div id="itab-files" class="i-panel hidden">
