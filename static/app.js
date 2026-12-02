@@ -295,7 +295,7 @@ function renderAttackChainSVG(nodes) {
   };
 
   let svgParts = [
-    `<svg viewBox="0 0 ${totalW} 108" width="${totalW}" height="108" xmlns="http://www.w3.org/2000/svg">`,
+    `<svg viewBox="0 0 ${totalW} 108" style="width:100%;height:auto;max-width:${totalW}px;display:block;" xmlns="http://www.w3.org/2000/svg">`,
     `<defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#22d3ee"/></marker></defs>`,
   ];
 
@@ -345,6 +345,7 @@ function selectFinding(fid) {
 
   const sevClass = f.verification === "SUPPRESSED" ? "sev-SUPPRESSED" : `sev-${f.severity}`;
   const detailEl = document.getElementById("findingDetailView");
+  detailEl.classList.remove("empty-state");
   detailEl.innerHTML = `
     <div class="detail-header">
       <div class="detail-badges">
