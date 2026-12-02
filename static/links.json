@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "description": "Default peer-network link bindings for ChainSentinel AI (Worldwide Agentic Web MVP 0.3)",
+  "networks": {
+    "chainsentinel_trust_auditor": {
+      "self_trust_auditor": "https://chainsentinel-ai-u0yj.onrender.com/chainsentinel_trust_auditor"
+    }
+  }
+}

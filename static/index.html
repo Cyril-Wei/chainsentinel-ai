@@ -55,6 +55,7 @@
           <button class="mode-tab" data-mode="custom" data-i18n="tabCustom">Paste YAML / MCP</button>
           <button class="mode-tab" data-mode="batch" data-i18n="tabBatch">Batch / Org Sweep</button>
           <button class="mode-tab" data-mode="leaderboard" data-i18n="tabLeaderboard">AI Leaderboard (1.14M★)</button>
+          <button class="mode-tab" data-mode="agentic" data-i18n="tabAgentic">Agentic Web Trust (MVP 0.3)</button>
         </div>
       </div>
 
@@ -127,6 +128,25 @@
             <tbody id="leaderboardBody"></tbody>
           </table>
         </div>
+      </div>
+
+      <!-- Mode 5: Worldwide Open Agentic Web (MVP 0.3) Peer Trust Verifier -->
+      <div id="agenticModePanel" class="input-panel hidden">
+        <div class="custom-top">
+          <input id="peerSiteInput" type="text" placeholder="https://chainsentinel-ai-u0yj.onrender.com (any Agentic Website URL)" />
+          <button id="runPeerAuditBtn" class="btn-primary">
+            <span class="btn-icon">🌐</span>
+            <span data-i18n="peerAuditBtn">Verify Peer Agent Site</span>
+          </button>
+        </div>
+        <div class="presets-bar" style="margin-top:0;margin-bottom:12px;">
+          <span class="presets-label">MVP 0.3 Artifacts:</span>
+          <a class="preset-pill" href="/agent-manifest.json" target="_blank" style="text-decoration:none;"><span class="p-tag ok">MANIFEST</span>/agent-manifest.json</a>
+          <a class="preset-pill" href="/chainsentinel_trust_auditor.network.json" target="_blank" style="text-decoration:none;"><span class="p-tag">NEURO SAN</span>/chainsentinel_trust_auditor.network.json</a>
+          <a class="preset-pill" href="/runtime/agentic-runtime.js" target="_blank" style="text-decoration:none;"><span class="p-tag">RUNTIME</span>/runtime/agentic-runtime.js</a>
+          <a class="preset-pill" href="/.well-known/agent-card.json" target="_blank" style="text-decoration:none;"><span class="p-tag">A2A</span>/.well-known/agent-card.json</a>
+        </div>
+        <div id="peerAuditResult" class="hidden"></div>
       </div>
 
       <!-- Optional Auth & LLM Enhancement Drawer -->
@@ -407,6 +427,7 @@
     <span>Built for real-world DevSecOps &amp; AI Agent Ecosystems · Zero telemetry stored</span>
   </footer>
 
+  <script type="module" src="/runtime/agentic-runtime.js"></script>
   <script src="/static/app.js"></script>
 </body>
 </html>

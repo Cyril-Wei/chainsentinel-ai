@@ -55,6 +55,13 @@ flowchart LR
 3. **`CriticAgent`** — Cross-checks every candidate finding against compensating controls (`env:` binding, explicit read-only permissions, `author_association` maintainer gates), suppresses false positives, calibrates CVSS scores, constructs end-to-end **SVG Attack Chain Graphs**, and optionally invokes **Gemini 2.0 Flash** or **GPT-4o-mini** for live semantic verification.
 4. **`PatchForgeAgent`** — Live-resolves mutable third-party GitHub Action tags (`@v7`, `@main`) into **exact, immutable 40-char commit SHAs** via GitHub API, generates context-aware **`git apply`-ready Unified Diff patches**, opens **One-Click Automated Hardening PRs** (`/api/pr/create`), and compiles **SARIF 2.1.0** + VRP-grade Markdown reports.
 
+### Highlights in v1.2.0 — Open Agentic Web (MVP Profile 0.3) Conformance
+ChainSentinel AI publishes a fully conforming, CORS-enabled **Worldwide Open Agentic Web** site + browser runtime so other agents and websites can verify supply-chain trustworthiness before trusting a peer:
+- **Site Manifest**: [`/agent-manifest.json`](https://chainsentinel-ai-u0yj.onrender.com/agent-manifest.json)
+- **Portable Neuro SAN Network Definition**: [`/chainsentinel_trust_auditor.network.json`](https://chainsentinel-ai-u0yj.onrender.com/chainsentinel_trust_auditor.network.json)
+- **Browser-Native JS Runtime**: [`/runtime/agentic-runtime.js`](https://chainsentinel-ai-u0yj.onrender.com/runtime/agentic-runtime.js) (validates peer manifests in-browser with explicit cross-origin user consent, `credentials: "omit"`, and zero key leakage)
+- **Peer Link Map & A2A Agent Card**: [`/links.json`](https://chainsentinel-ai-u0yj.onrender.com/links.json) & [`/.well-known/agent-card.json`](https://chainsentinel-ai-u0yj.onrender.com/.well-known/agent-card.json)
+
 ### Highlights in v1.1.0
 - **Live 40-Char Commit SHA Auto-Pinning**: Resolves mutable Action tags in real time (e.g., `astral-sh/setup-uv@v7` → `37802adc94f370d6bfd71619e3f0bf239e1f3b78`) directly inside Unified Diff patches.
 - **One-Click Automated Hardening PR**: Creates a hardening branch, commits patched workflows via GitHub Contents API, and opens a ready-to-merge Pull Request (or generates a zero-token `git apply` + `gh pr create` CLI script).

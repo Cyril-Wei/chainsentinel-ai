@@ -1,0 +1,29 @@
+{
+  "name": "ChainSentinel AI",
+  "description": "Multi-Agent Supply-Chain, GitHub Actions, MCP & Open Agentic Web Trust Verification Orchestrator.",
+  "url": "https://chainsentinel-ai-u0yj.onrender.com",
+  "version": "1.2.0",
+  "documentationUrl": "https://github.com/Cyril-Wei/chainsentinel-ai",
+  "agenticWebManifest": "https://chainsentinel-ai-u0yj.onrender.com/agent-manifest.json",
+  "capabilities": {
+    "streaming": true,
+    "pushNotifications": false,
+    "stateTransitionHistory": true
+  },
+  "defaultInputModes": ["application/json", "text/plain"],
+  "defaultOutputModes": ["application/json", "text/markdown"],
+  "skills": [
+    {
+      "id": "supply-chain-audit",
+      "name": "GitHub Actions & MCP Supply-Chain Audit",
+      "description": "Runs 4 coordinated agents to audit workflows & MCP configs, filter false positives, resolve live 40-char Action SHAs, and produce git-apply patches + SARIF 2.1.0.",
+      "tags": ["security", "devsecops", "github-actions", "mcp", "sarif"]
+    },
+    {
+      "id": "peer-agent-trust-verify",
+      "name": "Peer Agentic-Website Trust & MVP 0.3 Conformance Audit",
+      "description": "Validates any peer site's agent-manifest.json and Neuro SAN network JSON in the browser before delegating tasks or trusting external agents.",
+      "tags": ["agentic-web", "trust", "conformance", "nanda", "neuro-san"]
+    }
+  ]
+}

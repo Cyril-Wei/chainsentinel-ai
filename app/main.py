@@ -16,8 +16,8 @@ STATIC_DIR = BASE_DIR / "static"
 
 app = FastAPI(
     title="ChainSentinel AI",
-    description="Multi-Agent Supply-Chain, GitHub Actions & MCP Security Orchestrator",
-    version="1.1.0",
+    description="Multi-Agent Supply-Chain, GitHub Actions, MCP & Open Agentic Web Trust Orchestrator",
+    version="1.2.0",
 )
 
 app.add_middleware(
@@ -113,9 +113,64 @@ async def index():
     return FileResponse(str(STATIC_DIR / "index.html"))
 
 
+# ── Worldwide Open Agentic Web MVP 0.3 Public Conformance Endpoints (CORS-enabled) ──
+@app.get("/agent-manifest.json")
+async def agent_manifest():
+    return FileResponse(
+        str(STATIC_DIR / "agent-manifest.json"),
+        media_type="application/json",
+        headers={"Access-Control-Allow-Origin": "*"},
+    )
+
+
+@app.get("/chainsentinel_trust_auditor.network.json")
+async def network_definition():
+    return FileResponse(
+        str(STATIC_DIR / "chainsentinel_trust_auditor.network.json"),
+        media_type="application/json",
+        headers={"Access-Control-Allow-Origin": "*"},
+    )
+
+
+@app.get("/links.json")
+async def links_map():
+    return FileResponse(
+        str(STATIC_DIR / "links.json"),
+        media_type="application/json",
+        headers={"Access-Control-Allow-Origin": "*"},
+    )
+
+
+@app.get("/.well-known/agent-card.json")
+async def a2a_agent_card():
+    return FileResponse(
+        str(STATIC_DIR / "agent-card.json"),
+        media_type="application/json",
+        headers={"Access-Control-Allow-Origin": "*"},
+    )
+
+
+@app.get("/runtime/agentic-runtime.js")
+async def browser_agentic_runtime():
+    return FileResponse(
+        str(STATIC_DIR / "runtime" / "agentic-runtime.js"),
+        media_type="application/javascript",
+        headers={"Access-Control-Allow-Origin": "*"},
+    )
+
+
 @app.get("/api/health")
 async def health():
-    return {"status": "ok", "service": "ChainSentinel AI", "version": "1.1.0", "agents": 4, "rules": 12}
+    return {
+        "status": "ok",
+        "service": "ChainSentinel AI",
+        "version": "1.2.0",
+        "agents": 4,
+        "rules": 12,
+        "agentic_web_profile": "worldwide-agentic-web-mvp-0.3",
+        "manifest": "/agent-manifest.json",
+        "runtime": "/runtime/agentic-runtime.js",
+    }
 
 
 @app.get("/api/presets")

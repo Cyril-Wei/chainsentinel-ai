@@ -8,6 +8,8 @@ const I18N = {
     tabCustom: "Paste YAML / MCP",
     tabBatch: "Batch / Org Sweep",
     tabLeaderboard: "AI Leaderboard (1.14M★)",
+    tabAgentic: "Agentic Web Trust (MVP 0.3)",
+    peerAuditBtn: "Verify Peer Agent Site",
     scanBtn: "Launch 4-Agent Audit",
     scanCustomBtn: "Audit Pasted Config",
     batchBtn: "Run Parallel Sweep",
@@ -38,6 +40,8 @@ const I18N = {
     tabCustom: "粘贴 YAML / MCP",
     tabBatch: "批量 / 组织巡检",
     tabLeaderboard: "AI 生态安全榜 (114万★)",
+    tabAgentic: "Agentic Web 信任校验 (MVP 0.3)",
+    peerAuditBtn: "在浏览器中核验对端智能体站点",
     scanBtn: "启动四智能体审计",
     scanCustomBtn: "立即审计当前配置",
     batchBtn: "启动并行批量巡检",
@@ -539,10 +543,81 @@ async function runBatchSweep() {
 
 function switchMainMode(mode) {
   document.querySelectorAll(".mode-tab").forEach((t) => t.classList.toggle("active", t.dataset.mode === mode));
-  ["repo", "custom", "batch", "leaderboard"].forEach((m) => {
+  ["repo", "custom", "batch", "leaderboard", "agentic"].forEach((m) => {
     document.getElementById(`${m}ModePanel`).classList.toggle("hidden", m !== mode);
   });
   if (mode === "leaderboard") loadLeaderboard();
+  if (mode === "agentic") {
+    const inp = document.getElementById("peerSiteInput");
+    if (!inp.value.trim()) inp.value = window.location.origin;
+  }
+}
+
+async function runPeerAgentAudit(userConsented = false) {
+  const url = document.getElementById("peerSiteInput").value.trim() || window.location.origin;
+  const out = document.getElementById("peerAuditResult");
+  out.classList.remove("hidden");
+  out.innerHTML = `<div class="small mono muted" style="padding:10px;">🌐 Running in-browser MVP 0.3 runtime verification against ${esc(url)}...</div>`;
+
+  try {
+    if (!window.ChainSentinelRuntime) {
+      throw new Error("Browser agentic runtime module is still loading. Please retry in 1 second.");
+    }
+    const res = await window.ChainSentinelRuntime.auditPeerAgentSite(url, { userConsented });
+    if (res.needsConsent) {
+      out.innerHTML = `
+        <div class="pr-card" style="border-color:rgba(251,191,36,0.5);">
+          <div class="box-label" style="color:#fbbf24;">Cross-Origin Consent Required (MVP 0.3 Section 3.2.4)</div>
+          <p class="small" style="margin-bottom:10px;">${esc(res.message)}</p>
+          <p class="small mono muted" style="margin-bottom:12px;">Target Manifest: ${esc(res.manifestUrl)} (credentials: omit — zero keys/cookies sent)</p>
+          <button id="approvePeerBtn" class="btn-primary small-btn">✓ Approve Read-Only Fetch to ${esc(res.peerOrigin)}</button>
+        </div>
+      `;
+      document.getElementById("approvePeerBtn").addEventListener("click", () => runPeerAgentAudit(true));
+      return;
+    }
+
+    const linkedBtn = res.linkedRepo
+      ? `<button id="auditLinkedRepoBtn" class="btn-outline small-btn">⚡ Audit Linked GitHub Repo (${esc(res.linkedRepo.split("github.com/")[1] || res.linkedRepo)})</button>`
+      : "";
+
+    out.innerHTML = `
+      <div class="pr-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+              <span class="grade-pill grade-${esc(res.grade)}">TRUST ${res.score}/100 (GRADE ${esc(res.grade)})</span>
+              <span class="mono small muted">${res.latencyMs}ms · in-browser JS runtime</span>
+            </div>
+            <div style="font-weight:700;font-size:0.92rem;">${esc(res.verdict)}</div>
+          </div>
+          ${linkedBtn}
+        </div>
+        <div class="sha-pin-list">
+          ${res.checks
+            .map(
+              (c) => `
+            <div class="sha-pin-row" style="border-color:${c.passed ? "rgba(52,211,153,0.32)" : "rgba(248,113,113,0.4)"};">
+              <span class="mono" style="color:${c.passed ? "#34d399" : "#f87171"};font-weight:700;">${c.passed ? "✓ PASS" : "✕ FAIL"} ${esc(c.id)}</span>
+              <span style="font-weight:600;">${esc(c.name)}</span>
+              <span class="small muted" style="flex:1;">${esc(c.detail)}</span>
+            </div>`
+            )
+            .join("")}
+        </div>
+      </div>
+    `;
+    const linkBtnEl = document.getElementById("auditLinkedRepoBtn");
+    if (linkBtnEl && res.linkedRepo) {
+      linkBtnEl.addEventListener("click", () => {
+        switchMainMode("repo");
+        document.getElementById("repoInput").value = res.linkedRepo;
+        triggerRepoScan();
+      });
+    }
+  } catch (err) {
+    out.innerHTML = `<div class="error-banner">⚠ ${esc(err.message || String(err))}</div>`;
+  }
 }
 
 function renderScannedFiles(files) {
@@ -603,9 +678,10 @@ async function init() {
     });
   });
 
-  // Batch & Leaderboard buttons
+  // Batch, Leaderboard & Agentic Web Trust buttons
   document.getElementById("runBatchBtn").addEventListener("click", runBatchSweep);
   document.getElementById("refreshLbBtn").addEventListener("click", loadLeaderboard);
+  document.getElementById("runPeerAuditBtn").addEventListener("click", () => runPeerAgentAudit(false));
 
   // Auto-PR actions
   document.getElementById("openPrBtn").addEventListener("click", async () => {

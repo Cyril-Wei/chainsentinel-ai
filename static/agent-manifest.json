@@ -1,0 +1,70 @@
+{
+  "spec_version": "0.3",
+  "site_name": "ChainSentinel AI",
+  "site_url": "https://chainsentinel-ai-u0yj.onrender.com",
+  "repository": "https://github.com/Cyril-Wei/chainsentinel-ai",
+  "license": "MIT",
+  "description": "Open Agentic Web Supply-Chain & Peer-Agent Trust Verification Network. Audits GitHub Actions workflows, MCP manifests, and peer agentic-website specifications.",
+  "runtime": {
+    "browser_module": "/runtime/agentic-runtime.js",
+    "entry_export": "ChainSentinelAgentRuntime",
+    "execution_limits": {
+      "max_depth": 4,
+      "max_invocations": 12,
+      "timeout_ms": 20000
+    }
+  },
+  "inference": {
+    "default_mode": "deterministic_symbolic_plus_optional_llm",
+    "byok_supported": true,
+    "permitted_providers": ["none", "gemini", "openai"],
+    "credential_policy": "Browser-local only. Visitor API keys are never persisted, logged, or forwarded to peer sites."
+  },
+  "peer_policy": {
+    "default_consent": "prompt_before_cross_origin_fetch",
+    "private_context_default": "deny",
+    "cors_enabled": true
+  },
+  "links": "/links.json",
+  "a2a_agent_card": "/.well-known/agent-card.json",
+  "networks": [
+    {
+      "name": "chainsentinel_trust_auditor",
+      "front_man": "chainsentinel_orchestrator",
+      "hocon": "/chainsentinel_trust_auditor.network.json",
+      "description": "4-agent supply-chain & peer-agent trust verification network with live 40-char SHA pinning, false-positive suppression, and SARIF 2.1.0 compilation.",
+      "capabilities": [
+        "github_actions_supply_chain_audit",
+        "mcp_manifest_security_audit",
+        "peer_agent_manifest_conformance_audit",
+        "automated_sha_pinning_patch",
+        "sarif_2_1_export"
+      ]
+    }
+  ],
+  "site_actions": [
+    {
+      "name": "scan_github_repo",
+      "purpose": "Run the 4-agent supply-chain audit against a public GitHub repository and return confirmed findings, attack chains, and unified diff patches.",
+      "effect": "read_only",
+      "endpoint": "/api/scan",
+      "method": "POST",
+      "input_schema": {
+        "type": "object",
+        "required": ["repo"],
+        "properties": {
+          "repo": { "type": "string", "description": "GitHub owner/repo slug or sample:pwn-request-ai" },
+          "resolve_shas": { "type": "boolean", "default": true }
+        }
+      }
+    },
+    {
+      "name": "get_ai_ecosystem_leaderboard",
+      "purpose": "Retrieve live supply-chain security posture index across 10 flagship open-source AI repositories (1.14M+ stars).",
+      "effect": "read_only",
+      "endpoint": "/api/leaderboard",
+      "method": "GET",
+      "input_schema": { "type": "object", "properties": {} }
+    }
+  ]
+}

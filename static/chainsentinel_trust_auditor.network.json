@@ -1,0 +1,109 @@
+{
+  "metadata": {
+    "name": "chainsentinel_trust_auditor",
+    "version": "1.2.0",
+    "profile": "worldwide-agentic-web-mvp-0.3",
+    "description": "Portable 4-agent DevSecOps & Peer Agentic-Web Trust Verification Network conforming to the Neuro SAN data model.",
+    "license": "MIT",
+    "repository": "https://github.com/Cyril-Wei/chainsentinel-ai",
+    "sly_data_policy": {
+      "default": "deny",
+      "allowed_downstream": ["target_repo", "peer_origin"],
+      "forbidden_fields": ["llm_api_key", "github_token", "cookies", "credentials"]
+    }
+  },
+  "llm_config": {
+    "model_name": "deterministic-symbolic-v1",
+    "optional_byok_models": ["gemini-2.0-flash", "gpt-4o-mini"],
+    "temperature": 0.1
+  },
+  "tools": [
+    {
+      "name": "chainsentinel_orchestrator",
+      "function": {
+        "description": "Front agent coordinating surface discovery, taint analysis, adversarial false-positive filtering, patch synthesis, and peer agentic-site trust verification.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "target_type": { "type": "string", "enum": ["github_repo", "peer_agent_site", "inline_config"] },
+            "target": { "type": "string", "description": "GitHub owner/repo slug or peer agentic website base URL" }
+          },
+          "required": ["target"]
+        }
+      },
+      "instructions": "Coordinate the trust verification workflow strictly within execution budgets. Route GitHub/MCP audits through recon_agent -> taint_audit_agent -> critic_agent -> patch_forge_agent. Route peer agentic website verification through peer_manifest_verifier after confirming explicit user consent for any cross-origin fetch.",
+      "tools": [
+        "recon_agent",
+        "taint_audit_agent",
+        "critic_agent",
+        "patch_forge_agent",
+        "peer_manifest_verifier"
+      ]
+    },
+    {
+      "name": "recon_agent",
+      "function": {
+        "description": "Discovers and ingests public .github/workflows/*.yml and MCP configuration manifests (.mcp.json, .cursor/mcp.json) from a GitHub repository.",
+        "parameters": {
+          "type": "object",
+          "properties": { "repo": { "type": "string" } },
+          "required": ["repo"]
+        }
+      },
+      "instructions": "Perform read-only public asset discovery. Never transmit visitor credentials to third-party origins.",
+      "tools": []
+    },
+    {
+      "name": "taint_audit_agent",
+      "function": {
+        "description": "Evaluates 12 deterministic PyYAML AST and dataflow rules (CS-001 to CS-012) across CI workflows and MCP manifests.",
+        "parameters": {
+          "type": "object",
+          "properties": { "files": { "type": "array", "items": { "type": "object" } } },
+          "required": ["files"]
+        }
+      },
+      "instructions": "Trace untrusted trigger contexts (pull_request_target, workflow_run, issue_comment), inline expression sinks, unpinned Action references, and MCP filesystem/secret risks.",
+      "tools": []
+    },
+    {
+      "name": "critic_agent",
+      "function": {
+        "description": "Adversarial verification agent that checks compensating controls (env indirection, read-only permissions, author_association gates) to eliminate false positives and calibrate CVSS.",
+        "parameters": {
+          "type": "object",
+          "properties": { "findings": { "type": "array", "items": { "type": "object" } } },
+          "required": ["findings"]
+        }
+      },
+      "instructions": "Challenge every candidate risk against explicit mitigations before confirming. Construct structured end-to-end attack chains.",
+      "tools": []
+    },
+    {
+      "name": "patch_forge_agent",
+      "function": {
+        "description": "Resolves live immutable 40-char Action commit SHAs and synthesizes git-apply Unified Diff patches, SARIF 2.1.0 output, and PR packages.",
+        "parameters": {
+          "type": "object",
+          "properties": { "confirmed_findings": { "type": "array", "items": { "type": "object" } } },
+          "required": ["confirmed_findings"]
+        }
+      },
+      "instructions": "Generate minimal, context-preserving hardening diffs and verify immutable SHA digests before returning patch output.",
+      "tools": []
+    },
+    {
+      "name": "peer_manifest_verifier",
+      "function": {
+        "description": "Browser-native agent that fetches and validates a peer agentic website's agent-manifest.json and resolved network JSON against Worldwide Agentic Web MVP 0.3 safety and interoperability rules.",
+        "parameters": {
+          "type": "object",
+          "properties": { "peer_base_url": { "type": "string" } },
+          "required": ["peer_base_url"]
+        }
+      },
+      "instructions": "Obtain explicit user consent before fetching cross-origin URLs. Validate manifest structure, exact front_man reference, zero missing/duplicate tool names, deny-by-default sly_data policy, HTTPS origin, and absence of leaked secrets.",
+      "tools": []
+    }
+  ]
+}
