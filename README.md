@@ -2,12 +2,16 @@
 
 **Multi-Agent GitHub Actions & MCP Supply-Chain Security Orchestrator**
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-chainsentinel--ai-10b981?style=for-the-badge)](https://chainsentinel-ai-u0yj.onrender.com)
+[![GitHub Repo](https://img.shields.io/badge/GitHub-Cyril--Wei%2Fchainsentinel--ai-22d3ee?style=for-the-badge)](https://github.com/Cyril-Wei/chainsentinel-ai)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-22d3ee.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-SSE%20Streaming-10b981.svg)](https://fastapi.tiangolo.com/)
 [![SARIF 2.1.0](https://img.shields.io/badge/SARIF-2.1.0%20Compatible-6366f1.svg)](https://sarifweb.azurewebsites.net/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-f59e0b.svg)](#license)
 
-> **Audit any public GitHub repository or AI Agent MCP manifest in ~3–5 seconds.** Four coordinated agents discover supply-chain attack surfaces, trace YAML AST & untrusted expression dataflows, eliminate false positives via adversarial mitigation verification, and synthesize **`git apply`-ready Unified Diff patches + SARIF 2.1.0 reports**.
+> **Live Web Workbench**: **[https://chainsentinel-ai-u0yj.onrender.com](https://chainsentinel-ai-u0yj.onrender.com)**
+>
+> **Audit any public GitHub repository or AI Agent MCP manifest in ~3–5 seconds.** Four coordinated agents discover supply-chain attack surfaces, trace YAML AST & untrusted expression dataflows, eliminate false positives via adversarial mitigation verification, resolve live 40-char commit SHAs, and synthesize **`git apply`-ready Unified Diff patches + SARIF 2.1.0 reports**.
 
 ---
 

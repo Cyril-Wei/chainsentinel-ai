@@ -229,7 +229,7 @@ def build_pr_package(
 git checkout -b chainsentinel/hardening-{audit_id}
 
 # 2. Apply the downloaded unified diff patch
-curl -sSL "http://127.0.0.1:8765/api/report/{audit_id}/patch" -o chainsentinel.patch
+curl -sSL "https://chainsentinel-ai-u0yj.onrender.com/api/report/{audit_id}/patch" -o chainsentinel.patch
 git apply chainsentinel.patch
 
 # 3. Review, commit & open Pull Request via GitHub CLI
